@@ -265,6 +265,10 @@ class Connection(weedb.Connection):
                "/ (%(agg_days)s * 86400)) ",
         'month': "GROUP BY to_char(to_timestamp(dateTime), 'YYYY-MM') ",
         'year': "GROUP BY to_char(to_timestamp(dateTime), 'YYYY') ",
+        # Time slices of 'step' seconds. Slice "n" holds the records with
+        # start + n * step < dateTime <= start + (n + 1) * step. The division is an integer
+        # one, because all three are integers.
+        'time_slice': "GROUP BY (dateTime - %(start)s - 1) / %(step)s ",
     }
 
     @staticmethod
