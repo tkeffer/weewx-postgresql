@@ -31,7 +31,7 @@ import weedb
 from weeutil.weeutil import to_bool, version_compare
 import weewx
 
-VERSION = "1.0.1"
+VERSION = "1.1.0"
 
 if version_compare(weewx.__version__, '5.3.0') < 0:
     raise ImportError("WeeWX version 5.3.0 or higher is required for the PostgreSQL driver")
