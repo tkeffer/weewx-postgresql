@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
 
-# Shell script to set up PostgreSQL roles and privileges for testing.
+# Shell script to set up PostgreSQL roles and privileges.
 
 # It creates three roles (users) and grants them privileges on a set of
 # PostgreSQL databases (one schema: public). The roles are:
 
-# 1. Role: weewx   (password: weewx)
-# 2. Role: weewx_tester  (password: weewx_tester)
-# 3. Role: weewx_tester2  (password: weewx_tester2)
+# 1. For general purpose data acquisition:
+#    Role: weewx   (password: weewx)
+# 2. For testing. Full access
+#    Role: weewx_full  (password: weewx_full)
+# 3. For testing. Partial access
+#    Role: weewx_partial  (password: weewx_partial)
 
-# NB: role weewx_tester2 is more restrictive than weewx_tester
+# NB: role weewx_partial is more restrictive than weewx_full
 
 # Connection:
 # - Uses standard libpq environment variables: PGHOST, PGPORT, PGUSER, PGPASSWORD
@@ -41,22 +44,22 @@ run_psql() {
 # Create roles and databases, then apply grants
 run_psql <<'SQL'
 -- Drop old databases
-DROP DATABASE weewx_data WITH (FORCE);
-DROP DATABASE weewx_test WITH (FORCE);
+DROP DATABASE IF EXISTS weewx_data WITH (FORCE);
+DROP DATABASE IF EXISTS weewx_test WITH (FORCE);
 
 -- Drop users if they exist
 DROP USER IF EXISTS weewx;
-DROP USER IF EXISTS weewx_tester;
-DROP USER IF EXISTS weewx_tester2;
+DROP USER IF EXISTS weewx_full;
+DROP USER IF EXISTS weewx_partial;
 
 -- Create users with passwords
 CREATE USER weewx WITH PASSWORD 'weewx';
-CREATE USER weewx_tester WITH PASSWORD 'weewx_tester';
-CREATE USER weewx_tester2 WITH PASSWORD 'weewx_tester2';
+CREATE USER weewx_full WITH PASSWORD 'weewx_full';
+CREATE USER weewx_partial WITH PASSWORD 'weewx_partial';
 
--- Give permissions to create a database
+-- Give permissions to create a database, but not to user 'weewx_partial':
 ALTER USER weewx CREATEDB;
-ALTER USER weewx_tester CREATEDB;
+ALTER USER weewx_full CREATEDB;
 SQL
 
 echo "Finished setting up PostgreSQL roles and privileges."
