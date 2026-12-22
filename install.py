@@ -25,14 +25,15 @@ CONFIG = """
     # Defaults for PostgreSQL databases
     [[PostgreSQL]]
         driver = user.postgresql
-        # The host where the database is located. Alternatively, set to empty string to 
-        # use environment variable PGHOST.
+        # The host where the database is located. Alternatively, set to an empty string,
+        # which will cause PostgreSQL to use the PGHOST environment variable.
         host = localhost
-        # The user name for logging in to the host. Alternatively, set to empty string to 
-        # use environment variable PGUSER.
+        # The user name for logging in to the host. Alternatively, set to an empty string,
+        # which will cause PostgreSQL to use the PGUSER environment variable.
         user = weewx
         # If necessary, use quotes around the password to guard against parsing errors. 
-        # Alternatively, set to empty string to use environment variable PGPASSWORD.
+        # Alternatively, set to an empty string, which will cause PostgreSQL to use the PGPASSWORD
+        # environment variable.
         password = weewx
         # If True, use DOUBLE PRECISION for REAL columns.
         real_as_double = true

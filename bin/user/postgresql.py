@@ -6,7 +6,8 @@
 """weedb driver for the PostgreSQL database
 
 Variables:
-  host: the host name of the PostgreSQL server. Default is 'localhost'.
+  host: the host name of the PostgreSQL server. Default is empty string, which will cause
+    PostgreSQL to use the PGHOST environment variable.
   user: the user name to connect as. Default is empty string, which will cause PostgreSQL to
     use the PGUSER environment variable.
   password: the password to use when connecting. Default is empty string, which will cause
@@ -33,8 +34,8 @@ import weewx
 
 VERSION = "1.1.0"
 
-if version_compare(weewx.__version__, '5.3.0') < 0:
-    raise ImportError("WeeWX version 5.3.0 or higher is required for the PostgreSQL driver")
+if version_compare(weewx.__version__, '5.7.0') < 0:
+    raise ImportError("WeeWX version 5.7.0 or higher is required for the PostgreSQL driver")
 
 # This tells psycopg3 to return float instead of decimal.Decimal.
 # OID 1700 is the standard internal ID for NUMERIC in PostgreSQL
@@ -87,7 +88,7 @@ def _pg_guard(fn):
 
 
 @_pg_guard
-def connect(host='localhost', user='', password='', database_name='',
+def connect(host='', user='', password='', database_name='',
             _driver='', port=5432, autocommit=True, real_as_double=True, **kwargs):
     """Connect to the specified PostgreSQL database."""
     conn = psycopg.connect(
@@ -104,7 +105,7 @@ def connect(host='localhost', user='', password='', database_name='',
 
 
 @_pg_guard
-def create(host='localhost', user='', password='', database_name='',
+def create(host='', user='', password='', database_name='',
            _driver='', port=5432, **kwargs):
     """Create the specified database. If it already exists, raise DatabaseExistsError."""
 
@@ -123,7 +124,7 @@ def create(host='localhost', user='', password='', database_name='',
 
 
 @_pg_guard
-def drop(host='localhost', user='', password='', database_name='',
+def drop(host='', user='', password='', database_name='',
          _driver='', port=5432, **kwargs):
     """Drop (delete) the specified database."""
     maint_db = kwargs.get('maintenance_db', 'postgres')
@@ -258,17 +259,25 @@ class Connection(weedb.Connection):
             return None if row is None else (var_name, row[0])
         return None
 
+    @property
+    def equality_op(self):
+        """Return null-safe equality operator."""
+        return 'IS NOT DISTINCT FROM'
+
     group_defs = {
         #        'day': "GROUP BY date_trunc('day', to_timestamp(dateTime)) ",
-        'day': "GROUP BY FLOOR((EXTRACT(EPOCH FROM date_trunc('day', to_timestamp(dateTime))) "
-               "- EXTRACT(EPOCH FROM date_trunc('day', to_timestamp(%(sod)s)))) "
-               "/ (%(agg_days)s * 86400)) ",
-        'month': "GROUP BY to_char(to_timestamp(dateTime), 'YYYY-MM') ",
-        'year': "GROUP BY to_char(to_timestamp(dateTime), 'YYYY') ",
+        # 'day': "GROUP BY FLOOR((EXTRACT(EPOCH FROM date_trunc('day', to_timestamp(dateTime))) "
+        #        "- EXTRACT(EPOCH FROM date_trunc('day', to_timestamp(%(sod)s)))) "
+        #        "/ (%(agg_days)s * 86400)) ",
+        'day': "GROUP BY FLOOR((to_timestamp(dateTime)::date "
+               "- to_timestamp(%(sod)s)::date) "
+               "/ %(agg_days)s) ORDER BY MIN(dateTime)",
+        'month': "GROUP BY to_char(to_timestamp(dateTime), 'YYYY-MM') ORDER BY MIN(dateTime)",
+        'year': "GROUP BY to_char(to_timestamp(dateTime), 'YYYY') ORDER BY MIN(dateTime)",
         # Time slices of 'step' seconds. Slice "n" holds the records with
         # start + n * step < dateTime <= start + (n + 1) * step. The division is an integer
         # one, because all three are integers.
-        'time_slice': "GROUP BY (dateTime - %(start)s - 1) / %(step)s ",
+        'time_slice': "GROUP BY (dateTime - %(start)s - 1) / %(step)s ORDER BY MIN(dateTime)",
     }
 
     @staticmethod
@@ -319,7 +328,27 @@ class Cursor(weedb.Cursor):
     def execute(self, sql_string, sql_tuple=()):
         # pyscopg uses %s placeholders: replace '?' with '%s'.
         pg_string = sql_string.replace('?', '%s')
-        self._cursor.execute(pg_string, tuple(sql_tuple))
+        # If it hasn't been done already (with either double or single quotes), put double
+        # quotes around the reserved word 'interval'
+        updated_string = re.sub(r'(?<!["\'])\b(interval)\b(?!["\'])', r'"\1"', pg_string)
+        conn = self._cursor.connection
+        if not conn.autocommit:
+            # We are inside a transaction. PostgreSQL aborts the whole transaction if any
+            # statement fails (e.g., a SELECT of a non-existent column, which WeeWX does
+            # routinely when probing for types). To get the SQLite/MySQL behavior, in which only
+            # the failed statement is lost, run the statement inside a savepoint.
+            # The savepoint commands use a separate cursor, so as not to disturb this one.
+            with conn.cursor() as sp_cursor:
+                sp_cursor.execute("SAVEPOINT weewx_stmt")
+                try:
+                    self._cursor.execute(updated_string, tuple(sql_tuple))
+                except PGDatabaseError:
+                    sp_cursor.execute("ROLLBACK TO SAVEPOINT weewx_stmt")
+                    sp_cursor.execute("RELEASE SAVEPOINT weewx_stmt")
+                    raise
+                sp_cursor.execute("RELEASE SAVEPOINT weewx_stmt")
+        else:
+            self._cursor.execute(updated_string, tuple(sql_tuple))
         return self
 
     @property

@@ -7,8 +7,8 @@ At this point, it should be considered a "beta" version.
 ## Requirements
 
 - Python 3.7 or later.
-- WeeWX 5.3 or later.
-- PostgreSQL to which you have admin privileges. Tested on PostgreSQL v16.
+- WeeWX 5.7 or later.
+- PostgreSQL to which you have admin privileges. Tested on PostgreSQL v18.
 - `psycopg` v3. This is the client library for PostgreSQL.
 
 ## Installation
@@ -58,7 +58,11 @@ Take a look at your `weewx.conf` file, in particular, sections `[Databases]` and
 The WeeWX schemas use type `REAL` for floating point values. Under MySQL and
 SQLite, this resolves to an 8-byte floating point value, but under PostgreSQL,
 it resolves to a 4-byte floating point value. Setting this option to `true` will
-cause WeeWX to use `DOUBLE PRECISION` instead, which will result in 8-byte values.
+cause WeeWX to use `DOUBLE PRECISION` instead, which will result in 8-byte
+values.
+
+This option is only effective when setting up the database schema. Afterwards,
+the precision is read from the schema.
 
 ### Tell WeeWX to use PostgreSQL
 

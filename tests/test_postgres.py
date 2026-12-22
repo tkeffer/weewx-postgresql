@@ -15,8 +15,8 @@ should be set to the host name. Otherwise, the host name is assumed to be "local
 import unittest
 import weedb
 
-psql1_dict = {'host': None, 'database_name': 'weewx_test', 'user': 'weewx_full', 'password': 'weewx_full', 'driver': 'user.postgresql'}
-psql2_dict = {'host': None, 'database_name': 'weewx_test', 'user': 'weewx_partial', 'password': 'weewx_partial', 'driver': 'user.postgresql'}
+psql1_dict = {'host': None, 'database_name': 'weewx_full', 'user': 'weewx_full', 'password': 'weewx_full', 'driver': 'user.postgresql'}
+psql2_dict = {'host': None, 'database_name': 'weewx_full', 'user': 'weewx_partial', 'password': 'weewx_partial', 'driver': 'user.postgresql'}
 
 class Tester(unittest.TestCase):
 
