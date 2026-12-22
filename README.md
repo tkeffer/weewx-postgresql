@@ -1,4 +1,4 @@
-Adds PostgreSQL support via new database driver `user.postgresql`. It follows
+Adds PostgreSQL support via new database driver `user.postgres`. It follows
 the same `weedb` interface used by the SQLite and MySQL database drivers,
 including transaction and schema helpers.
 
@@ -69,7 +69,7 @@ the precision is read from the schema.
 The previous steps added the capability to use the PostgreSQL driver. Now you
 must tell WeeWX to actually use it. Look inside your `weewx.conf` for the
 `[DataBindings]` section, then the `[[wx_binding]]` subsection. Edit the
-`database` option to `archive_postgresql`. When you're done, the section should
+`database` option to `archive_postgres`. When you're done, the section should
 look something like this:
 
 ```text
@@ -80,6 +80,47 @@ look something like this:
     [[wx_binding]]
         # The database must match one of the sections in [Databases].
         # This is likely to be the only option you would want to change.
-        database = archive_postgresql
+        database = archive_postgres
         ...
 ```
+
+## Running tests
+
+The extension uses the same test suite used by WeeWX to test the MySQL and
+SQLite databases.
+
+### Setup the environment
+
+To run the test suite, three environment variables should be set:
+
+    # Variable `PGHOST` is the location of the Postgres server. 
+    export PGHOST=192.168.0.8
+    # Variable `PYTHONPATH` should be set to the `bin` directory of
+    # the `weewx-postgresql` extension.
+    export PYTHONPATH=/path/to/the/extensions/bin/directory
+    # Variable `WEEWX_TEST_DBS` is the database type to use for testing, 
+    # Postgres in this case
+    export WEEWX_TEST_DBS=postgres
+
+
+### Setup the Postgres server
+
+The server must be set up with specific users with specific permissions in order
+to run the test suite. This can be done by a make target:
+
+    make test-setup
+
+### Check the `weedb` interface
+
+Then run a single test to make sure the `weedb` interface is working as
+expected:
+
+    pytest tests/test_postgres.py
+
+### Run the test suite
+
+If that succeeds, run the full test suite. Change directory to the root
+WeeWX directory, then run them. For example:
+
+    cd /home/me/git/weewx    
+    make test

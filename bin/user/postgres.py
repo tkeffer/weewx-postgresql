@@ -138,7 +138,7 @@ class Connection(weedb.Connection):
     """A wrapper around a psycopg connection object."""
 
     def __init__(self, connection, database_name='', real_as_double=True):
-        super().__init__(connection, database_name, 'postgresql')
+        super().__init__(connection, database_name, 'postgres')
         self.real_as_double = to_bool(real_as_double)
 
     def cursor(self):

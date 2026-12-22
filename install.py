@@ -14,7 +14,7 @@ CONFIG = """
 [Databases]
 
      # PostgreSQL database
-     [[archive_postgresql]]
+     [[archive_postgres]]
         # The name of the database for WeeWX to use. Alternatively, set to empty string 
         # to use environment variable PGDATABASE.
         database_name = weewx_data
@@ -24,7 +24,7 @@ CONFIG = """
     
     # Defaults for PostgreSQL databases
     [[PostgreSQL]]
-        driver = user.postgresql
+        driver = user.postgres
         # The host where the database is located. Alternatively, set to an empty string,
         # which will cause PostgreSQL to use the PGHOST environment variable.
         host = localhost
@@ -39,7 +39,7 @@ CONFIG = """
         real_as_double = true
 """
 
-postgresql_dict = configobj.ConfigObj(StringIO(CONFIG))
+postgres_dict = configobj.ConfigObj(StringIO(CONFIG))
 
 
 def loader():
@@ -54,6 +54,6 @@ class PostgreSQLInstaller(ExtensionInstaller):
             description='WeeWX driver for the PostgreSQL database',
             author="Thomas Keffer",
             author_email="tkeffer@gmail.com",
-            config=postgresql_dict,
-            files=[('bin/user', ['bin/user/postgresql.py'])]
+            config=postgres_dict,
+            files=[('bin/user', ['bin/user/postgres.py'])]
             )
