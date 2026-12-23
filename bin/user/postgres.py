@@ -32,7 +32,7 @@ import weedb
 from weeutil.weeutil import to_bool, version_compare
 import weewx
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 
 if version_compare(weewx.__version__, '5.7.0') < 0:
     raise ImportError("WeeWX version 5.7.0 or higher is required for the PostgreSQL driver")
@@ -277,7 +277,7 @@ class Connection(weedb.Connection):
         # Time slices of 'step' seconds. Slice "n" holds the records with
         # start + n * step < dateTime <= start + (n + 1) * step. The division is an integer
         # one, because all three are integers.
-        'time_slice': "GROUP BY (dateTime - %(start)s - 1) / %(step)s ORDER BY MIN(dateTime)",
+        'time_bucket': "GROUP BY (dateTime - %(start)s - 1) / %(step)s ORDER BY MIN(dateTime)",
     }
 
     @staticmethod

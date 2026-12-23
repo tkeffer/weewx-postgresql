@@ -49,7 +49,7 @@ def loader():
 class PostgreSQLInstaller(ExtensionInstaller):
     def __init__(self):
         super(PostgreSQLInstaller, self).__init__(
-            version="1.1.0",
+            version="1.2.0",
             name='PostgreSQL',
             description='WeeWX driver for the PostgreSQL database',
             author="Thomas Keffer",
